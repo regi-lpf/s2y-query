@@ -6,7 +6,7 @@
 function extractInitialData(html) {
   if (typeof html !== 'string' || !html) return null;
 
-  const markerMatch = html.match(/(?:var\s+ytInitialData|window\["ytInitialData"\])\s*=\s*/);
+  const markerMatch = html.match(/(?:var\s+ytInitialData|window\[["']ytInitialData["']\])\s*=\s*/);
   if (!markerMatch) return null;
 
   const jsonStart = html.indexOf('{', markerMatch.index + markerMatch[0].length);
@@ -56,10 +56,32 @@ function extractInitialData(html) {
 function parseDuration(text) {
   if (typeof text !== 'string') return null;
   const trimmed = text.trim();
-  if (!/^\d+(?::\d{1,2}){1,2}$/.test(trimmed)) return null;
+  if (!/^\d+(?::[0-5]?\d){1,2}$/.test(trimmed)) return null;
 
   const parts = trimmed.split(':').map(Number);
   return parts.reduce((total, part) => total * 60 + part, 0);
+}
+
+/**
+ * Determine whether a YouTube videoRenderer represents a live stream or upcoming premiere.
+ * @param {object} vr
+ * @returns {boolean}
+ */
+function isLiveOrUpcoming(vr) {
+  if (vr.upcomingEventData) return true;
+  if (
+    Array.isArray(vr.badges) &&
+    vr.badges.some((b) => b?.metadataBadgeRenderer?.style === 'BADGE_STYLE_TYPE_LIVE_NOW')
+  ) {
+    return true;
+  }
+  if (
+    Array.isArray(vr.thumbnailOverlays) &&
+    vr.thumbnailOverlays.some((o) => o?.thumbnailOverlayTimeStatusRenderer?.style === 'LIVE')
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -83,7 +105,7 @@ function parseVideos(html) {
 
     for (const item of items) {
       const vr = item?.videoRenderer;
-      if (!vr) continue;
+      if (!vr || isLiveOrUpcoming(vr)) continue;
 
       const id = vr.videoId;
       if (typeof id !== 'string' || id.length !== 11 || seen.has(id)) continue;
@@ -92,7 +114,10 @@ function parseVideos(html) {
         vr.title?.runs?.map((r) => r.text).join('') ||
         vr.title?.simpleText ||
         '';
-      const durationSec = parseDuration(vr.lengthText?.simpleText);
+      const durationText =
+        vr.lengthText?.simpleText ||
+        vr.lengthText?.runs?.map((r) => r.text).join('');
+      const durationSec = parseDuration(durationText);
 
       seen.add(id);
       videos.push({ id, title, durationSec });
