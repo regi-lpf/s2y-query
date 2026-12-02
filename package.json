@@ -1,10 +1,14 @@
 {
   "name": "@regi_lpf/s2y-query",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Lightweight YouTube search scraper without API key.",
   "main": "index.js",
   "scripts": {
+    "check": "node --check index.js parser.js patterns.js test.js",
     "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "keywords": [
     "youtube",
@@ -13,14 +17,11 @@
     "playlist",
     "s2y",
     "regi_lpf",
-    "no-api", 
+    "no-api",
     "migration"
   ],
   "author": "regi_lpf",
   "license": "MIT",
-  "dependencies": {
-    "axios": "^1.6.0"
-  },
   "repository": {
     "type": "git",
     "url": "https://github.com/regi-lpf/s2y-query"
