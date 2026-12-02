@@ -1,14 +1,54 @@
 const axios = require('axios');
-const { parseVideoIds } = require('./patterns');
+const { parseVideos, parseVideoIds } = require('./patterns');
 
-async function findVideos(query) {
-  const encoded = encodeURIComponent(query);
+const REQUEST_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+  'Accept-Language': 'en-US,en;q=0.9',
+  Cookie: 'CONSENT=YES+'
+};
+
+/**
+ * Fetch raw YouTube search HTML for a non-empty query.
+ * @param {string} query
+ * @returns {Promise<string|null>}
+ */
+async function fetchSearchHtml(query) {
+  if (typeof query !== 'string' || !query.trim()) {
+    return null;
+  }
+
+  const encoded = encodeURIComponent(query.trim());
   const url = `https://www.youtube.com/results?search_query=${encoded}&sp=EgIQAQ%253D%253D`;
 
-  const res = await axios.get(url);
-  const html = res.data;
+  const res = await axios.get(url, {
+    timeout: 10000,
+    headers: REQUEST_HEADERS
+  });
 
+  return res.data;
+}
+
+/**
+ * Search YouTube and return matching video IDs.
+ * @param {string} query
+ * @returns {Promise<string[]>}
+ */
+async function findVideos(query) {
+  const html = await fetchSearchHtml(query);
+  if (!html) return [];
   return parseVideoIds(html);
 }
 
-module.exports = { findVideos };
+/**
+ * Search YouTube and return structured video metadata.
+ * @param {string} query
+ * @returns {Promise<Array<{ id: string, title: string, durationSec: number|null }>>}
+ */
+async function findVideosDetailed(query) {
+  const html = await fetchSearchHtml(query);
+  if (!html) return [];
+  return parseVideos(html);
+}
+
+module.exports = { findVideos, findVideosDetailed };
