@@ -1,5 +1,6 @@
-const { findVideos } = require('./parser');
+const { findVideos, findVideosDetailed } = require('./parser');
 
 module.exports = {
-  search: findVideos
+  search: findVideos,
+  searchDetailed: findVideosDetailed
 };
